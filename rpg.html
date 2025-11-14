@@ -1,0 +1,222 @@
+
+<!DOCTYPE html>  <html lang="ja">  
+  <head>  
+    <meta charset="UTF-8">  
+    <title></title>  
+  </head>  
+  <body>  
+<div id="Info1"></div>
+<div id="Info2"></div>
+<div id="log1"></div>
+<div id="log2"></div>
+<div>~~~ステータス~~~</div>
+<div id="p1"></div>
+<div id="p2"></div>
+</body>  
+<style>  
+
+  body {  
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+  }
+button {
+font-family: inherit;
+font-weight: bold;
+cursor: pointer;
+}
+#p1, #p2, #log1, #log2, #Info1, #Info2 {
+font-family: inherit;
+}
+</style>
+
+</html>  
+<script>
+    
+    //定数
+const config = {
+//プレイヤーのレベルごとのステータスの上がる倍率
+playerscale:1.30,
+//プレイヤーのレベルごとの必要xpの倍率
+playerxpscale:1.15,
+//モブのステージごとのステータス倍率
+mobscale:1.30
+}
+class Entity {
+constructor(mh,hp,ma,atk,md,def) {
+this.lastdmg = 0
+this.mh = mh
+this.hp = hp
+this.ma = ma
+this.atk = atk
+this.md = md
+this.def = def                    }
+//死亡時
+death(entity) {
+if (entity) {
+if (!entity.isplayer) {  
+console.error("ぶーる")  
+//プレイヤー処理  
+player.gainxp(entity.xp)
+player.levelup()  
+//敵側の処理  
+mob.spawn()
+} else {  
+entity.hp = entity.mh  
+entity.stage = 0}
+}}
+//攻撃
+attack(target) {
+  const dmg = ValueFix(per(this.atk,target.def),1)
+  target.hp = ValueFix(target.hp - dmg,1)
+  target.lastdmg = dmg
+
+  if (target.hp <= 0) {
+    this.death(target)
+  }
+}
+//ログ
+attacklog(player,mob) {
+playerlog.textContent = `プレイヤーが${mob.name}に${mob.lastdmg}ダメージ与えた！${mob.name}の残りHP:${mob.hp}`  
+moblog.textContent = `${mob.name}がプレイヤーに${player.lastdmg}ダメージ与えた！プレイヤーの残りHP:${player.hp}`
+}
+//ステータス
+show() {
+let result = `:体力:${ValueFix(this.hp,1)}/${ValueFix(this.mh,1)}
+攻撃力:${ValueFix(this.atk,1)}/${ValueFix(this.ma,1)}
+防御力:${ValueFix(this.def,1)}/${ValueFix(this.md,1)}
+`;
+if (this.isplayer) {
+  result += `レベル:${this.level}<br>経験値:${this.nowxp}/${this.maxxp}`;
+  result = replacePrefix(result, "プレイヤー");
+} else {
+  result = replacePrefix(result, "モブ");
+}
+return result;
+}
+}
+
+//子クラス
+class Mob extends Entity {
+constructor(mh,hp,ma,atk,md,def,xp,name) {
+    super(mh,hp,ma,atk,md,def)
+this.isplayer = false
+this.xp = xp   
+this.name = name
+}
+//復活
+spawn() {
+ mob.mh = Math.floor(mob.mh * config.mobscale)
+mob.ma = Math.floor(mob.ma * config.mobscale)  
+mob.md = Math.floor(mob.md * config.mobscale) 
+mob.atk = Math.floor(mob.ma)
+mob.def = Math.floor(mob.md)
+const newnameindex = Math.floor(Math.random() * ids.length)  
+mob.name = ids[newnameindex]  
+mob.hp = mob.mh     
+}
+}
+class Player extends Entity {
+constructor(mh,hp,ma,atk,md,def,level,nx,mx,stage) {
+    super(mh,hp,ma,atk,md,def)
+this.isplayer = true
+this.level = level
+this.nowxp = nx
+this.maxxp = mx
+this.stage = stage
+}
+//xp増加
+gainxp(xp) {
+player.nowxp += xp 
+}
+//レベル上げ
+levelup() {
+if (player.nowxp >= player.maxxp) {  
+player.mh = Math.floor(player.mh * config.playerscale)  
+player.ma = Math.floor(player.ma * config.playerscale)  
+player.md = Math.floor(player.md * config.playerscale)  
+player.level += 1  
+player.maxxp = Math.floor(player.maxxp * config.playerxpscale)  
+player.nowxp = 0  
+                            }  
+player.hp = player.mh  
+player.def = player.md  
+player.atk = player.ma  
+player.stage += 1  
+}
+}
+    //状態管理 - 色、実行中かどうか  
+const log1 = document.getElementById("Info1")  
+const log2 = document.getElementById("Info2")  
+const p1 = document.getElementById("p1")  
+const p2 = document.getElementById("p2")  
+const moblog = document.getElementById("log1")  
+const playerlog = document.getElementById("log2")  
+const ids = ["敵1","敵2","敵3","敵4","敵5"]
+
+
+//キャラ生成
+let mob = new Mob(100,100,3,3,50,50,100,"敵1")
+let player = new Player(200,200,30,200,15,30,1,0,100,0)
+
+
+let pa1 = false,pa2=false,pe1=0,pe2=0  
+//攻撃する  
+const button = document.createElement("button")  
+button.textContent = "攻撃"  
+button.addEventListener("click", () => {  
+    player.attack(mob);if (mob.hp > 0)mob.attack(player);
+    player.attacklog(player, mob);
+});
+//プレイヤーのステータスボタン  
+const button2 = document.createElement("button")  
+button2.textContent = "プレイヤーのステータスを表示"  
+button2.style.color = "green"  
+button2.addEventListener("click", () => {  
+pa1 = true  
+})  
+//モブのステータス表示ボタン 
+const button3 = document.createElement("button")  
+button3.textContent = "モブのステータスを表示"  
+button3.style.color = "green"  
+button3.addEventListener("click", () => {  
+pa2=true  
+})
+//最初の:を置き換えるやつ
+function replacePrefix(str, newPrefix) {
+  const index = str.indexOf(":");
+  if (index === -1) return str;
+  return `${newPrefix}:${str.substring(index + 1)}`; // コロンを一つスキップして自然に見せる
+}
+
+//桁数丸め
+function ValueFix(value, decimals = 1) {
+    return Number(value.toFixed(decimals));
+}
+//攻撃力-防御力%=dmgの関数
+function per(value, perValue, v = 1) {  
+    const newp = -perValue;  
+    const result = Number((value * (1 + newp / 100)).toFixed(v));
+    return result;
+}
+//定期更新  
+setInterval(() => {
+moblog.style.color = "red"  
+playerlog.style.color = "blue"  
+//プレステボタン  
+if (pa1 && pe1===1) {pe1=0;pa1=false} else if (pa1 && pe1 === 0) {pe1+=1;pa1=false}  
+//表示  
+if (pe1===1) {p1.style.color = "red";   
+p1.innerHTML = player.show()
+} else {p1.textContent = ""}  
+//モブステボタン  
+playerlog.style.color = ""  
+if (pa2 && pe2===1) {pe2=0;pa2=false} else if (pa2 && pe2 === 0) {pe2+=1;pa2=false}  
+//表示  
+if (pe2===1) {  
+p2.style.color = "purple";  
+p2.innerHTML = mob.show()
+} else {p2.textContent = ""}  
+},100)  
+  
+  
+document.body.append(button,button2,button3)  
+</script>
